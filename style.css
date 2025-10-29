@@ -1,0 +1,107 @@
+#button {
+    height: 6rem;
+    width: 6rem;
+}
+
+#counter {
+    margin: 0;
+    margin-left: 1rem;
+}
+
+#button-div {
+    padding: 1rem;
+    position: absolute;
+    left: 0;
+    right: 79vw;
+    bottom: 0;
+    top: 0;
+    background-color: gray;
+}
+
+#content {
+    padding: 1rem;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 22vw;
+    right: 0;
+    background-color: orange;
+}
+
+body {
+    margin: 0;
+    display: flex;
+}
+
+body > div {
+    float: right;
+}
+
+#info {
+    height: 20vh;
+    background-color: orangered;
+    padding: 20px;
+}
+
+#info h2 {
+    background-color: orange;
+    width: 100%;
+    height: 2rem;
+    margin: 0;
+}
+
+#info span {
+    font-size: 1.5rem;
+}
+
+#info img {
+    float: left;
+    height: 2rem;
+    image-rendering: pixelated;
+}
+
+#info p {
+    background-color: orange;
+    width: 100%;
+    margin-top: 10px;
+    height: 13vh;
+}
+
+#buildings {
+    margin-top: 30px;
+    height: 60vh;
+    background-color: orangered;
+    width: 48%;
+    float: right;
+}
+
+img[upgrade-id] {
+    width: var(--icon-size);
+    height: var(--icon-size);
+    margin: 10px;
+    cursor: pointer;
+    image-rendering: pixelated;
+}
+
+#upgrades {
+    margin-top: 30px;
+    width: 48%;
+    height: 60vh;
+    background-color: orangered;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, calc(var(--icon-size) * 1.2));
+    float: left;
+}
+
+:root {
+    --icon-size: 40px;
+}
+
+#inrange {
+    font-weight: bold;
+    color: rgb(210, 0, 0);
+}
+
+#inrange.cost {
+    color: green;
+}
