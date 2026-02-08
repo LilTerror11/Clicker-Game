@@ -1,6 +1,16 @@
+
+:root {
+    --rmvw: min(1vw, 0.5rem);
+}
+
 #button {
-    height: 6rem;
-    width: 6rem;
+    height: calc(var(--rmvw) * 20);
+    width: calc(var(--rmvw) * 20);
+    margin-left: calc(var(--rmvw) * 5);
+}
+
+#loadedUpgrades {
+    display: none;
 }
 
 #counter {
@@ -12,7 +22,7 @@
     padding: 1rem;
     position: absolute;
     left: 0;
-    right: 79vw;
+    right: calc(var(--rmvw) * 66);
     bottom: 0;
     top: 0;
     background-color: gray;
@@ -23,7 +33,7 @@
     position: absolute;
     top: 0;
     bottom: 0;
-    left: 22vw;
+    left: calc(var(--rmvw) * 34);;
     right: 0;
     background-color: orange;
 }
@@ -81,15 +91,21 @@ img[upgrade-id] {
     margin: 10px;
     cursor: pointer;
     image-rendering: pixelated;
+    transition: transform 0.3s ease-in-out;
+}
+
+img[upgrade-id]:hover {
+    transform: scale(1.2);
 }
 
 #upgrades {
     margin-top: 30px;
     width: 48%;
-    height: 60vh;
+    height: 60vh;   
     background-color: orangered;
     display: grid;
-    grid-template-columns: repeat(auto-fill, calc(var(--icon-size) * 1.2));
+    grid-template-columns: repeat(auto-fill, minmax(calc(var(--icon-size) * 1.2), 1fr));
+    grid-template-rows:  repeat(auto-fill, calc(var(--icon-size) * 1.2));;
     float: left;
 }
 
@@ -104,4 +120,46 @@ img[upgrade-id] {
 
 #inrange.cost {
     color: green;
+}
+
+.cooldown {
+    background: linear-gradient(to top, rgba(0.5, 0.5, 0.5, 0.3) 50%, transparent 50%);
+    background-size: 200% 200%;
+}
+
+@keyframes cooldown {    
+    from {
+        background-position-y: 100%;
+    }
+    to {
+        background-position-y: 0%;
+    }
+}
+
+#buildingsUl {
+    list-style: none;
+    padding-left: 0;
+}
+
+#buildingsUl li {
+    & img {
+        height: var(--icon-size);
+        width: var(--icon-size);
+        float: left;
+        image-rendering: pixelated;
+        padding-right: 5px;
+    }
+
+    & span {
+        float: left;
+        font-size: calc(var(--icon-size) * 0.4)
+    }
+
+    & span.count {
+        margin-left: 5px;
+    }
+
+    & span.cost {
+        float: none;
+    }
 }

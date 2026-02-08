@@ -2,7 +2,9 @@
 const button = document.getElementById("button");
 const valueDisplay = document.getElementById("value");
 const upgradesDiv = document.getElementById("upgrades");
-const buttonDiv = document.getElementById("buttonDiv")
+const buildingsDiv = document.getElementById("buildings");
+const buildingsUl = document.getElementById("buildingsUl");
+const buttonDiv = document.getElementById("button-div");
 
 const upgradeDisplay = document.getElementById("info");
 const upgradeTitle = document.getElementById("title");
@@ -10,11 +12,16 @@ const upgradeImg = document.getElementById("img");
 const upgradeDesc = upgradeDisplay.querySelector("p");
 const upgradeCost = document.getElementById("cost");
 
-let images = [];
-let data = {}
+let data = {
+    clickMultiplier: 1,
+    clickPower: 1,
+    doubleClickChance: 0,
+}
 
-const loadedImages = {};
-const loadedImagesDiv = document.getElementById("loadedImages");
+const loadedUpgrades = {};
+const loadedUpgradesDiv = document.getElementById("loadedUpgrades");
+const loadedBuildings = {};
+const loadedBuildingsDiv = document.getElementById("loadedBuildings");
 
 let counter = 0;
 let upgrades = {
@@ -55,6 +62,62 @@ let upgrades = {
     }
 };
 
+let buildings = {
+    "auto-clicker": {
+        "title": "Auto Clicker!",
+        "desc": "These are highly illegal, use at own risk",
+        "baseCost": 50,
+        "costFunction": (b, n) => {
+            return b * n
+        },
+        "img": "img/tile-background.png",
+    }
+}
+
+
+defineUpgradeTree("click-power", "Click Power", "You click harder! each click now makes +1 cs", "img/click-power$.png", 100, (c, i) => {return c * i * i}, 4)
+
+function defineUpgrade(ID, title, cost = 0, desc = "", img = "img/tile-background.png", unlocks = []) {
+    let upgrade = {
+        title: title,
+        cost: cost,
+        desc: desc,
+        img: img,
+        unlocks: unlocks
+    }
+    upgrades[ID] = upgrade
+}
+
+function setUpgradeCost(ID, cost) {
+    upgrades[ID].cost = cost;
+}
+
+function setUpgradeDisplay(ID, title = null, desc = null, img = null) {
+    if (title != null) {
+        upgrade[ID].title = title
+    }
+    if (desc != null) {
+        upgrade[ID].desc = desc
+    }
+    if (img != null) {
+        upgrade[ID].img = img
+    }
+}
+
+function defineUpgradeTree(baseID, baseTitle, baseDesc, baseImg, baseCost, costFunction, count, useSameImage=false) {
+    for (let i = 0; i < count; i++) {
+        let unlocks = []
+        if (i + 1 < count) {
+            unlocks = [baseID + "-" + (i + 1)]
+        }
+        let img = baseImg
+        if (!useSameImage) {
+            img = img.replaceAll("$", i)
+        }
+        defineUpgrade(baseID + "-" + i, baseTitle + " " + (i + 1), costFunction(baseCost, i + 1), baseDesc, img, unlocks)
+    }
+}
+
 let onBuyData = {}
 
 function onBuy(upgradeID, callback) {
@@ -65,13 +128,43 @@ function onBuy(upgradeID, callback) {
     }
 }
 
-let revealedUpgrades = ["click-store", "faulty-cable", "auto-saving"];
+function onFirstBuy(upgradeID, callback) {
+    if (!unlockedUpgrades.includes(upgradeID)) {
+        onBuyData[upgradeID] = callback
+    }
+}
+
+let revealedUpgrades = ["click-store", "faulty-cable", "auto-saving", "click-power-0"];
 let unlockedUpgrades = [];
+
+let buildingData = {
+
+}
 
 let storage;
 const saveButton = document.createElement("button")
 saveButton.id = "save-button";
-saveButton.addEventListener("click", saveData)
+saveButton.addEventListener("click", () => {
+    counter *= 0.99;
+    counter = Math.round(counter * 10) / 10;
+    updateClicks()
+    saveData()})
+saveButton.innerText = "Save"
+
+function addStorageValue(id, value) {
+    if (storage[id]) {
+        return storage[id]
+    } else {
+        storage[id] = value;
+        return value;
+    }
+}
+
+function addDataVaue(id, value) {
+    if (!data[id]) {
+        data[id] = value;
+    }
+}
 
 function loadData() {
     let raw_data = localStorage.getItem("clicker-game-data");
@@ -79,26 +172,16 @@ function loadData() {
         raw_data = "{}"
     }
     storage = JSON.parse(raw_data);
-    if (storage.unlockedUpgrades) {
-        unlockedUpgrades = storage.unlockedUpgrades;
-    } else {
-        storage.unlockedUpgrades = unlockedUpgrades;
-    }
-    if (storage.data) {
-        data = storage.data;
-    } else {
-        storage.data = data;
-    }
-    if (storage.reavealUpgrades) {
-        revealedUpgrades = storage.revealedUpgrades;
-    } else {
-        storage.revealedUpgrades = revealedUpgrades;
-    }
-    if (storage.counter) {
-        counter = storage.counter;
-    } else {
-        storage.counter = counter;
-    }
+    unlockedUpgrades = addStorageValue("unlockedUpgrades", unlockedUpgrades)
+    data = addStorageValue("data", data)
+    revealedUpgrades = addStorageValue("revealedUpgrades", revealedUpgrades)
+    counter = addStorageValue("counter", counter)
+
+    // Setup DATA values
+    addDataVaue("clickMultiplier", 1);
+    addDataVaue("clickPower", 1);
+    addDataVaue("doubleClickChance", 0);
+    updateClicks()
 }
 
 function setupBuyListeners() {
@@ -109,14 +192,26 @@ function setupBuyListeners() {
         }
         setInterval(saveData, 30000)
     })
+    onFirstBuy("second-mouse", () => {
+        data.clickMultiplier++;
+    })
+    onFirstBuy("faulty-cable", () => {
+        data.doubleClickChance += 0.2;
+    })
+
+    onFirstBuy("click-power-0", () => {data.clickPower++;})
+    onFirstBuy("click-power-1", () => {data.clickPower+= 2;})
+    onFirstBuy("click-power-2", () => {data.clickPower+= 4;})
+    onFirstBuy("click-power-3", () => {data.clickPower+= 8;})
 }
 
 function saveData() {
     console.log("saving")
     localStorage.setItem("clicker-game-data", JSON.stringify({
         counter: counter,
+        data: data,
         unlockedUpgrades: unlockedUpgrades,
-        visibleUpgrades: revealedUpgrades
+        revealedUpgrades: revealedUpgrades
     }));
 }
 
@@ -129,14 +224,12 @@ function displayUpgradeInfo(id) {
     clearInfo();
     const upgrade = upgrades[id];
     upgradeTitle.textContent = upgrade.title;
-    upgradeImg.appendChild(loadedImages[upgrade.img]);
     upgradeDesc.innerHTML = `Cost: <b id="inrange">${upgrade.cost}</b>cs<br>${upgrade.desc}`;
     document.getElementById("inrange").classList.toggle("cost", counter >= upgrade.cost);
 }
 
 function clearInfo() {
     upgradeTitle.textContent = "";
-    upgradeImg.childNodes.forEach((node) => {loadedImagesDiv.appendChild(node)});
     upgradeDesc.textContent = "";
 }
 
@@ -152,24 +245,27 @@ function tryBuyUpgrade(id) {
 
 function buyUpgrade(id) {
     unlockedUpgrades.push(id);
-    let reavealUpgrades = upgrades[id].unlocks;
+    let revealUpgrades = upgrades[id].unlocks;
+    for (let upgrade of revealUpgrades) {
+        if (!revealedUpgrades.includes(upgrade)) {
+            revealedUpgrades.push(upgrade);
+            addUpgrade(upgrade);
+        }
+    }
     if (onBuyData[id]) {
         onBuyData[id](true)
     }
-    for (let upgrade of reavealUpgrades) {
-        if (!revealedUpgrades.includes(upgrade)) {
-            revealedUpgrades.push(upgrade);
-            displayUpgrade(upgrade);
-        }
-    }
 }
 
-function displayUpgrade(id) {
+function addUpgrade(id) {
+    upgradesDiv.appendChild(loadedUpgrades[id])
+}
+
+function setupDisplayUpgrade(id) {
     const upgrade = upgrades[id];
     const upgradeElement = document.createElement("img");
     upgradeElement.src = upgrade.img;
     upgradeElement.setAttribute("upgrade-id", id);
-    upgradesDiv.appendChild(upgradeElement);
     upgradeElement.addEventListener("mouseover", (e) => {
         displayUpgradeInfo(id);
     })
@@ -181,29 +277,47 @@ function displayUpgrade(id) {
             updateClicks();
         }
     })
+    loadedUpgradesDiv.appendChild(upgradeElement)
+    loadedUpgrades[id] = upgradeElement
 }
 
-for (let upgradeID in upgrades) {
-    let upgrade = upgrades[upgradeID];
-    images.push(upgrade.img)
-    if (revealedUpgrades.includes(upgradeID) && !unlockedUpgrades.includes(upgradeID)) {
-        displayUpgrade(upgradeID);
+function setupDisplayBuilding(id) {
+    const building = buildings[id];
+    const buildingElement = document.createElement("li")
+    buildingElement.innerHTML = `
+    <img src="${building.img}"><span>${building.title}</span><span class="count">(0)</span><br><span class="cost">0 cs</span>
+    `
+    loadedBuildingsDiv.appendChild(buildingElement)
+    loadedBuildings[id] = {
+        cost: 0,
+        elmnt: buildingElement
     }
 }
 
-images.forEach((imgSrc) => {
-    const img = new Image();
-    img.src = imgSrc;
-    loadedImages[imgSrc] = img;
-});
+function addBuilding(id) {
+    buildingsUl.appendChild(loadedBuildings[id].elmnt)
+}
+
+loadData()
+setupBuyListeners()
+
+for (let upgradeID in upgrades) {
+    setupDisplayUpgrade(upgradeID);
+    if (revealedUpgrades.includes(upgradeID) && !unlockedUpgrades.includes(upgradeID)) {
+        addUpgrade(upgradeID)
+    }
+}
+
+for (let buidlingID in buildings) {
+    setupDisplayBuilding(buidlingID);
+    addBuilding(buidlingID)
+}
 
 button.addEventListener("click", () => {
-    counter++;
+    counter += data.clickPower * data.clickMultiplier;
 
-    if (unlockedUpgrades.includes("faulty-cable")) {
-        if (Math.random() < 0.2) {
-            counter++;
-        }
+    if (Math.random() < data.doubleClickChance) {
+        counter += data.clickPower * data.clickMultiplier;
     }
 
     updateClicks();
